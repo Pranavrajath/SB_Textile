@@ -1,6 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useProducts } from "../Context/ProductsContext.jsx";
+import Navbar from "./NavBar.jsx";
+
+const arrivalPriceFormatter = new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  });
 
 const heroSlides = [
   {
@@ -20,9 +28,6 @@ const heroSlides = [
     alt: "Colourful patterned fabrics displayed at a market stall",
   },
 ];
-
-const slideButtonClass =
-  "min-h-10 rounded-full border border-[#e4cbbb] bg-white px-3 py-2 text-sm font-semibold text-[#842849] hover:bg-[#f8ded8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#842849]";
 
 function HeroSlideshow({ slides }) {
   const [selection, setSelection] = useState({ index: 0, cycle: 0 });
@@ -131,8 +136,7 @@ function HeroSlideshow({ slides }) {
             onClick={() => setAutoplay((previous) => !previous)}
             aria-label={autoplay ? "Pause slideshow" : "Play slideshow"}
             className="absolute right-1 grid size-9 place-items-center rounded-full text-sm font-semibold text-[#842849] hover:bg-[#f8ded8] focus-visible:outline-2 focus-visible:outline-[#842849]"
-          >
-          </button>
+          ></button>
         </div>
       )}
     </section>
@@ -141,6 +145,15 @@ function HeroSlideshow({ slides }) {
 
 const Home = () => {
   const { products } = useProducts();
+  const newArrivals = [...products]
+    .sort((first, second) => {
+      const firstDate = Date.parse(first.createdAt) || 0;
+      const secondDate = Date.parse(second.createdAt) || 0;
+
+      return secondDate - firstDate;
+    })
+    .slice(0, 4);
+
 
   const slides = [...heroSlides];
   const usedImages = new Set(heroSlides.map(({ src }) => src));
@@ -158,39 +171,7 @@ const Home = () => {
 
   return (
     <div id="top" className="min-h-screen bg-[#fff8ec] text-[#362019]">
-      <header className="border-b border-[#e4cbbb]">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-4 px-5 py-4 sm:px-8">
-          <Link
-            to="/"
-            className="flex items-center gap-3 font-serif text-xl font-bold"
-          >
-            <span
-              aria-hidden="true"
-              className="grid size-10 shrink-0 place-items-center rounded-full bg-[#842849] text-xl text-white"
-            >
-              ✿
-            </span>
-            Sri Basava Textiles
-          </Link>
-
-          <nav
-            aria-label="Main navigation"
-            className="flex items-center gap-5 text-sm font-semibold"
-          >
-            <a href="#about" className="hover:text-[#842849] hover:underline">
-              About
-            </a>
-
-            <Link
-              to="/products"
-              className="rounded-full border border-[#842849] px-4 py-2 text-[#842849] hover:bg-[#f8ded8]"
-            >
-              Products
-            </Link>
-          </nav>
-        </div>
-      </header>
-
+      <Navbar />
       <main className="mx-auto max-w-7xl px-5 sm:px-8">
         <section
           aria-labelledby="hero-heading"
@@ -223,11 +204,140 @@ const Home = () => {
 
           <HeroSlideshow slides={slides} />
         </section>
+        <section
+          id="collections"
+          aria-labelledby="collections-heading"
+          className="mb-8 scroll-mt-36 rounded-3xl border border-[#e4cbbb] bg-[#f7deda] px-5 py-9 sm:scroll-mt-24 sm:px-9 lg:px-12"
+        >
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <h2
+              id="collections-heading"
+              className="font-serif text-3xl leading-tight sm:text-4xl"
+            >
+              New &amp; featured arrivals
+            </h2>
 
+            <Link
+              to="/products"
+              className="rounded-full bg-[#842849] px-5 py-2.5 font-semibold text-white hover:bg-[#651a36] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#842849]"
+            >
+              View all products
+            </Link>
+          </div>
+
+          {newArrivals.length > 0 && (
+            <div className="mt-6 grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {newArrivals.map((product) => {
+                const sizes = Array.isArray(product.sizes) ? product.sizes : [];
+                const unit = product.unit === "meter" ? "metre" : product.unit;
+                const hasRating =
+                  Number.isFinite(product.rating) && product.ratingCount !== 0;
+
+                return (
+                  <article
+                    key={product._id}
+                    className="min-w-0 overflow-hidden rounded-2xl border border-[#e4cbbb] bg-[#fff8ec]"
+                  >
+                    <div className="relative grid aspect-[4/5] place-items-center bg-[#f3e0d5]">
+                      <span className="text-sm text-[#674539]">
+                        Photo unavailable
+                      </span>
+
+                      {product.image && (
+                        <img
+                          key={product.image}
+                          src={product.image}
+                          alt={product.name}
+                          loading="lazy"
+                          decoding="async"
+                          onError={(event) =>
+                            event.currentTarget.classList.add("hidden")
+                          }
+                          className="absolute inset-0 h-full w-full object-cover"
+                        />
+                      )}
+                    </div>
+
+                    <div className="p-4">
+                      <p className="text-sm font-semibold text-[#842849]">
+                        {product.category}
+                      </p>
+
+                      <h3 className="mt-1 font-serif text-xl leading-snug">
+                        {product.name}
+                      </h3>
+
+                      <p className="mt-2 text-lg font-bold">
+                        {arrivalPriceFormatter.format(product.price)}
+                        {unit && (
+                          <span className="ml-1.5 text-sm font-normal text-[#674539]">
+                            per {unit}
+                          </span>
+                        )}
+                      </p>
+
+                      <details className="group mt-4 border-t border-[#e4cbbb] pt-3">
+                        <summary className="cursor-pointer rounded text-sm font-semibold text-[#842849] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#842849]">
+                          <span className="group-open:hidden">
+                            View details
+                          </span>
+                          <span className="hidden group-open:inline">
+                            Hide details
+                          </span>
+                          <span className="sr-only"> for {product.name}</span>
+                        </summary>
+
+                        <dl className="mt-4 space-y-3 text-sm text-[#674539]">
+                          <div>
+                            <dt className="font-semibold text-[#362019]">
+                              Available sizes
+                            </dt>
+                            <dd className="mt-1">
+                              {sizes.length > 0
+                                ? sizes.join(", ")
+                                : "Size information unavailable"}
+                            </dd>
+                          </div>
+
+                          <div>
+                            <dt className="font-semibold text-[#362019]">
+                              Customer rating
+                            </dt>
+                            <dd className="mt-1">
+                              {hasRating ? (
+                                <>
+                                  {product.rating.toFixed(1)} out of 5
+                                  {Number.isFinite(product.ratingCount) && (
+                                    <>
+                                      {" "}
+                                      ·{" "}
+                                      {product.ratingCount.toLocaleString(
+                                        "en-IN",
+                                      )}{" "}
+                                      {product.ratingCount === 1
+                                        ? "rating"
+                                        : "ratings"}
+                                    </>
+                                  )}
+                                </>
+                              ) : (
+                                "No ratings yet"
+                              )}
+                            </dd>
+                          </div>
+                        </dl>
+                      </details>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
         <section
           id="about"
           aria-labelledby="about-heading"
-          className="mb-8 grid scroll-mt-5 gap-5 rounded-3xl border border-[#e4cbbb] bg-[#fff0c9] px-6 py-9 sm:px-9 md:grid-cols-2 md:items-center lg:px-12"
+          className="mb-8 grid scroll-mt-36 sm:scroll-mt-24 gap-5 rounded-3xl border border-[#e4cbbb] bg-[#fff0c9] px-6 py-9 sm:px-9 md:grid-cols-2 md:items-center lg:px-12"
         >
           <h2
             id="about-heading"
@@ -241,6 +351,56 @@ const Home = () => {
             Browse the collection by category, check available sizes, and find a
             colour you love.
           </p>
+        </section>
+        <section
+          id="shopping-guide"
+          aria-labelledby="shopping-guide-heading"
+          className="mb-8 grid scroll-mt-36 gap-6 rounded-3xl border border-[#e4cbbb] bg-white px-6 py-9 sm:scroll-mt-24 sm:px-9 md:grid-cols-[0.85fr_1.15fr] lg:px-12"
+        >
+          <div>
+            <h2
+              id="shopping-guide-heading"
+              className="font-serif text-3xl leading-tight sm:text-4xl"
+            >
+              Shopping guide
+            </h2>
+
+            <p className="mt-3 max-w-sm text-[#674539]">
+              Find your size and compare prices before choosing what to wear.
+            </p>
+          </div>
+
+          <div className="divide-y divide-[#e4cbbb]">
+            <details className="py-3">
+              <summary className="cursor-pointer font-semibold text-[#842849]">
+                Where can I see available sizes?
+              </summary>
+              <p className="mt-2 text-[#674539]">
+                Open Products and check the available sizes on each item. Use
+                the size filter to narrow down the collection.
+              </p>
+            </details>
+
+            <details className="py-3">
+              <summary className="cursor-pointer font-semibold text-[#842849]">
+                What does the price cover?
+              </summary>
+              <p className="mt-2 text-[#674539]">
+                Check the unit beside the price. It tells you whether the price
+                is per piece, per set, or per metre.
+              </p>
+            </details>
+
+            <details className="py-3">
+              <summary className="cursor-pointer font-semibold text-[#842849]">
+                How can I find a particular item?
+              </summary>
+              <p className="mt-2 text-[#674539]">
+                Search by product name or use the category filter on the
+                Products page to browse sarees, tops, kurtas, and more.
+              </p>
+            </details>
+          </div>
         </section>
       </main>
 
