@@ -6,6 +6,7 @@ import Navbar from './Component/NavBar'
 import LoginPage from './Component/LoginPage'
 import AdminPortal from './Component/Admin/AdminPortal'
 import UsersPortal from './Component/Users/UsersPortal'
+import UserSignupPage from './Component/UserSignupPage'
 
 
 const App = () => {
@@ -17,6 +18,7 @@ const App = () => {
         <Route path="/" element={<Home />} />
         <Route path="/products" element={<Products />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/signup" element={<UserSignupPage />} />
 
         <Route path="/admin/*" element={<AdminPortal />} />
         <Route path="/user/*" element={<UsersPortal />} />

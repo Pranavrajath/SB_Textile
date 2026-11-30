@@ -13,6 +13,12 @@ const loginLimiter = rateLimit({
   message: { message: "Too many login attempts. Try again later." },
 });
 
+const signupLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  message: { message: "Too many signup attempts. Please try again later." },
+});
+
 function requireClientOrigin(req, res, next) {
   if (req.get("Origin") !== process.env.CLIENT_ORIGIN) {
     return res.status(403).json({ message: "Request origin is not allowed." });
@@ -81,7 +87,9 @@ async function requireAccount(req, res, next) {
   }
 
   try {
-    const account = await accountModels[role].findById(accountId).select("name email");
+    const account = await accountModels[role]
+      .findById(accountId)
+      .select("name email");
 
     if (!account) {
       return res.status(401).json({ message: "Please log in again." });
@@ -118,6 +126,78 @@ router.post("/logout", requireClientOrigin, (req, res, next) => {
     res.sendStatus(204);
   });
 });
+
+router.post(
+  "/user/signup",
+  requireClientOrigin,
+  signupLimiter,
+  async (req, res, next) => {
+    res.set("Cache-Control", "no-store");
+
+    const { name, email, password } = req.body ?? {};
+
+    if (
+      typeof name !== "string" ||
+      typeof email !== "string" ||
+      typeof password !== "string"
+    ) {
+      return res.status(400).json({
+        message: "Enter your name, email, and password.",
+      });
+    }
+
+    const cleanName = name.trim();
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (!cleanName || cleanName.length > 80) {
+      return res.status(400).json({
+        message: "Enter a name between 1 and 80 characters.",
+      });
+    }
+
+    if (
+      cleanEmail.length > 254 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)
+    ) {
+      return res.status(400).json({
+        message: "Enter a valid email address.",
+      });
+    }
+
+    if (password.length < 15 || password.length > 128) {
+      return res.status(400).json({
+        message: "Use a password between 15 and 128 characters.",
+      });
+    }
+
+    try {
+      const passwordHash = await argon2.hash(password, {
+        type: argon2.argon2id,
+        memoryCost: 19 * 1024,
+        timeCost: 2,
+        parallelism: 1,
+      });
+
+      await User.create({
+        name: cleanName,
+        email: cleanEmail,
+        passwordHash,
+      });
+
+      return res.status(201).json({
+        message: "Account created successfully. You can now log in.",
+      });
+    } catch (error) {
+      if (error.code === 11000) {
+        return res.status(409).json({
+          message: "This email is already registered. Please log in.",
+        });
+      }
+
+      return next(error);
+    }
+  },
+);
 
 module.exports = {
   authRouter: router,

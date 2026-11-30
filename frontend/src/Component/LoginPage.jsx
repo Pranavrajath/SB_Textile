@@ -1,7 +1,7 @@
 import { useState } from "react";
-import Navbar from "./NavBar.jsx";
 import AdminLoginPage from "./Admin/AdminLoginPage.jsx";
 import UserLoginPage from "./Users/UserLoginPage.jsx";
+import { Link } from "react-router-dom";
 
 const roles = [
   { value: "user", label: "Customer" },
@@ -14,8 +14,6 @@ const LoginPage = () => {
 
   return (
     <div className="min-h-screen bg-[#fff8ec] text-[#362019]">
-    
-
       <main className="mx-auto max-w-md px-5 py-12 sm:py-16">
         <div className="rounded-3xl border border-[#e4cbbb] bg-white p-6 shadow-sm sm:p-8">
           <h1 className="font-serif text-3xl font-bold">Log in</h1>
@@ -56,6 +54,17 @@ const LoginPage = () => {
               submitting={submitting}
               setSubmitting={setSubmitting}
             />
+          )}
+          {role === "user" && (
+            <p className="mt-5 text-center text-sm text-[#674539]">
+              Don’t have an account?{" "}
+              <Link
+                to="/signup"
+                className="font-semibold text-[#842849] underline underline-offset-4"
+              >
+                Sign up
+              </Link>
+            </p>
           )}
         </div>
       </main>
