@@ -1,14 +1,16 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useProducts } from "../Context/ProductsContext.jsx";
 import Navbar from "./NavBar.jsx";
 
+let handledHomeReload = false;
+
 const arrivalPriceFormatter = new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  });
+  style: "currency",
+  currency: "INR",
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+});
 
 const heroSlides = [
   {
@@ -145,34 +147,109 @@ function HeroSlideshow({ slides }) {
 
 const Home = () => {
   const { products } = useProducts();
-  const newArrivals = [...products]
-    .sort((first, second) => {
-      const firstDate = Date.parse(first.createdAt) || 0;
-      const secondDate = Date.parse(second.createdAt) || 0;
+  const mainRef = useRef(null);
+  const shouldResetScroll = useRef(null);
 
-      return secondDate - firstDate;
-    })
-    .slice(0, 4);
+  const { newArrivals, slides } = useMemo(() => {
+    const newArrivals = [...products]
+      .sort((first, second) => {
+        const firstDate = Date.parse(first.createdAt) || 0;
+        const secondDate = Date.parse(second.createdAt) || 0;
 
+        return secondDate - firstDate;
+      })
+      .slice(0, 4);
 
-  const slides = [...heroSlides];
-  const usedImages = new Set(heroSlides.map(({ src }) => src));
+    const slides = [...heroSlides];
+    const usedImages = new Set(heroSlides.map(({ src }) => src));
 
-  for (const product of products) {
-    const image = typeof product.image === "string" ? product.image.trim() : "";
+    for (const product of products) {
+      const image = typeof product.image === "string" ? product.image.trim() : "";
+      if (!image || usedImages.has(image)) continue;
 
-    if (!image || usedImages.has(image)) continue;
+      slides.push({ src: image, alt: product.name });
+      usedImages.add(image);
 
-    slides.push({ src: image, alt: product.name });
-    usedImages.add(image);
+      if (slides.length === heroSlides.length + 2) break;
+    }
 
-    if (slides.length === heroSlides.length + 2) break;
-  }
+    return { newArrivals, slides };
+  }, [products]);
+
+  useLayoutEffect(() => {
+    const previousRestoration = window.history.scrollRestoration;
+    window.history.scrollRestoration = "manual";
+
+    if (shouldResetScroll.current === null) {
+      const navigation = window.performance.getEntriesByType("navigation")[0];
+      shouldResetScroll.current =
+        !handledHomeReload && navigation?.type === "reload";
+      handledHomeReload = true;
+    }
+
+    function resetScrollOnReload() {
+      const { pathname, search, hash } = window.location;
+
+      // A saved section anchor can also scroll the page on reload.
+      if (hash) {
+        window.history.replaceState(window.history.state, "", pathname + search);
+      }
+
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    }
+
+    function handlePageShow(event) {
+      if (!event.persisted) resetScrollOnReload();
+    }
+
+    if (shouldResetScroll.current) {
+      resetScrollOnReload();
+
+      if (document.readyState !== "complete") {
+        window.addEventListener("pageshow", handlePageShow, { once: true });
+      }
+    }
+
+    return () => {
+      window.removeEventListener("pageshow", handlePageShow);
+      window.history.scrollRestoration = previousRestoration;
+    };
+  }, []);
+
+  useEffect(() => {
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (!("IntersectionObserver" in window) || reducedMotion.matches) return;
+
+    const sections = mainRef.current?.querySelectorAll("[data-scroll-reveal]");
+    if (!sections) return;
+
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+
+        observer.unobserve(entry.target);
+
+        if (!reducedMotion.matches) {
+          entry.target.animate?.(
+            [{ opacity: 0 }, { opacity: 1 }],
+            { duration: 500, easing: "ease-out" },
+          );
+        }
+      }
+    }, { threshold: 0.1 });
+
+    for (const section of sections) {
+      if (section.getBoundingClientRect().top >= window.innerHeight) {
+        observer.observe(section);
+      }
+    }
+
+    return () => observer.disconnect();
+  }, []);
 
   return (
-    <div id="top" className="min-h-screen bg-[#fff8ec] text-[#362019]">
-      <Navbar />
-      <main className="mx-auto max-w-7xl px-5 sm:px-8">
+    <div className="flex min-h-screen flex-col">
+      <main ref={mainRef} className="mx-auto max-w-7xl px-5 sm:px-8">
         <section
           aria-labelledby="hero-heading"
           className="my-5 grid items-center gap-7 rounded-[2rem] border border-[#e4cbbb] bg-gradient-to-br from-[#f9ded7] via-[#f7deda] to-[#ffdf9a] p-4 sm:my-8 sm:p-7 lg:grid-cols-[0.9fr_1.1fr] lg:gap-10 lg:p-10"
@@ -206,6 +283,7 @@ const Home = () => {
         </section>
         <section
           id="collections"
+          data-scroll-reveal
           aria-labelledby="collections-heading"
           className="mb-8 scroll-mt-36 rounded-3xl border border-[#e4cbbb] bg-[#f7deda] px-5 py-9 sm:scroll-mt-24 sm:px-9 lg:px-12"
         >
@@ -336,6 +414,7 @@ const Home = () => {
         </section>
         <section
           id="about"
+          data-scroll-reveal
           aria-labelledby="about-heading"
           className="mb-8 grid scroll-mt-36 sm:scroll-mt-24 gap-5 rounded-3xl border border-[#e4cbbb] bg-[#fff0c9] px-6 py-9 sm:px-9 md:grid-cols-2 md:items-center lg:px-12"
         >
@@ -354,6 +433,7 @@ const Home = () => {
         </section>
         <section
           id="shopping-guide"
+          data-scroll-reveal
           aria-labelledby="shopping-guide-heading"
           className="mb-8 grid scroll-mt-36 gap-6 rounded-3xl border border-[#e4cbbb] bg-white px-6 py-9 sm:scroll-mt-24 sm:px-9 md:grid-cols-[0.85fr_1.15fr] lg:px-12"
         >
