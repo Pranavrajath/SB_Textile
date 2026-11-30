@@ -4,11 +4,41 @@ const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
 const Product = require("./models/Product");
+const session = require("express-session");
+const MongoStore = require("connect-mongo");
+const {
+  authRouter,
+  requireAccount,
+  requireAdmin,
+  requireClientOrigin,
+} = require("./routes/auth");
 
 const app = express();
+if (!process.env.SESSION_SECRET) {
+  throw new Error("Set SESSION_SECRET in server/.env.");
+}
 
-app.use(cors({ origin: process.env.CLIENT_ORIGIN }));
-app.use(express.json());
+app.use(cors({ origin: process.env.CLIENT_ORIGIN, credentials: true }));
+app.use(express.json({ limit: "16kb" }));
+
+app.use(
+  session({
+    name: "sb_session",
+    secret: process.env.SESSION_SECRET,
+    store: MongoStore.create({ mongoUrl: process.env.MONGODB_URI }),
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      path: "/",
+      httpOnly: true,
+      sameSite: "lax",
+      secure: false,
+      maxAge: 8 * 60 * 60 * 1000,
+    },
+  })
+);
+
+app.use("/api/auth", authRouter);
 
 app.get("/api/products", async (req, res) => {
   try {
@@ -20,7 +50,7 @@ app.get("/api/products", async (req, res) => {
   }
 });
 
-app.post("/api/products", async (req, res) => {
+app.post("/api/products", requireClientOrigin, requireAccount, requireAdmin, async (req, res) => {
   try {
     const { name, category, price, unit } = req.body ?? {};
 

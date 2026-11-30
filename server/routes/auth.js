@@ -1,0 +1,127 @@
+const express = require("express");
+const argon2 = require("argon2");
+const { rateLimit } = require("express-rate-limit");
+const User = require("../models/User");
+const Admin = require("../models/Admin");
+
+const router = express.Router();
+const accountModels = { user: User, admin: Admin };
+
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  message: { message: "Too many login attempts. Try again later." },
+});
+
+function requireClientOrigin(req, res, next) {
+  if (req.get("Origin") !== process.env.CLIENT_ORIGIN) {
+    return res.status(403).json({ message: "Request origin is not allowed." });
+  }
+
+  next();
+}
+
+function publicProfile(account, role) {
+  return {
+    id: account._id.toString(),
+    name: account.name,
+    email: account.email,
+    role,
+  };
+}
+
+function login(role) {
+  return async (req, res, next) => {
+    const { email, password } = req.body ?? {};
+
+    if (
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      !email.trim() ||
+      !password ||
+      email.length > 254 ||
+      password.length > 128
+    ) {
+      return res.status(400).json({ message: "Enter your email and password." });
+    }
+
+    try {
+      const account = await accountModels[role]
+        .findOne({ email: email.trim().toLowerCase() })
+        .select("+passwordHash");
+
+      if (!account || !(await argon2.verify(account.passwordHash, password))) {
+        return res.status(401).json({ message: "Invalid email or password." });
+      }
+
+      req.session.regenerate((error) => {
+        if (error) return next(error);
+
+        req.session.accountId = account._id.toString();
+        req.session.role = role;
+
+        req.session.save((saveError) => {
+          if (saveError) return next(saveError);
+
+          res.set("Cache-Control", "no-store");
+          res.json(publicProfile(account, role));
+        });
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+}
+
+async function requireAccount(req, res, next) {
+  const { accountId, role } = req.session ?? {};
+
+  if (!accountId || (role !== "admin" && role !== "user")) {
+    return res.status(401).json({ message: "Please log in." });
+  }
+
+  try {
+    const account = await accountModels[role].findById(accountId).select("name email");
+
+    if (!account) {
+      return res.status(401).json({ message: "Please log in again." });
+    }
+
+    req.account = publicProfile(account, role);
+    next();
+  } catch (error) {
+    next(error);
+  }
+}
+
+function requireAdmin(req, res, next) {
+  if (req.account.role !== "admin") {
+    return res.status(403).json({ message: "Admin access is required." });
+  }
+
+  next();
+}
+
+router.post("/admin/login", requireClientOrigin, loginLimiter, login("admin"));
+router.post("/user/login", requireClientOrigin, loginLimiter, login("user"));
+
+router.get("/me", requireAccount, (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json(req.account);
+});
+
+router.post("/logout", requireClientOrigin, (req, res, next) => {
+  req.session.destroy((error) => {
+    if (error) return next(error);
+
+    res.clearCookie("sb_session", { path: "/" });
+    res.sendStatus(204);
+  });
+});
+
+module.exports = {
+  authRouter: router,
+  requireAccount,
+  requireAdmin,
+  requireClientOrigin,
+};
