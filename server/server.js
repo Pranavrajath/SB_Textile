@@ -35,7 +35,7 @@ app.use(
       secure: false,
       maxAge: 8 * 60 * 60 * 1000,
     },
-  })
+  }),
 );
 
 app.use("/api/auth", authRouter);
@@ -50,25 +50,31 @@ app.get("/api/products", async (req, res) => {
   }
 });
 
-app.post("/api/products", requireClientOrigin, requireAccount, requireAdmin, async (req, res) => {
-  try {
-    const { name, category, price, unit } = req.body ?? {};
+app.post(
+  "/api/products",
+  requireClientOrigin,
+  requireAccount,
+  requireAdmin,
+  async (req, res) => {
+    try {
+      const { name, category, price, unit } = req.body ?? {};
 
-    if (typeof price !== "number" || !Number.isFinite(price)) {
-      return res.status(400).json({ message: "Price must be a number." });
+      if (typeof price !== "number" || !Number.isFinite(price)) {
+        return res.status(400).json({ message: "Price must be a number." });
+      }
+
+      const product = await create({ name, category, price, unit });
+      res.status(201).json(product);
+    } catch (error) {
+      if (error.name === "ValidationError") {
+        return res.status(400).json({ message: error.message });
+      }
+
+      console.error(error);
+      res.status(500).json({ message: "Could not save the product." });
     }
-
-    const product = await create({ name, category, price, unit });
-    res.status(201).json(product);
-  } catch (error) {
-    if (error.name === "ValidationError") {
-      return res.status(400).json({ message: error.message });
-    }
-
-    console.error(error);
-    res.status(500).json({ message: "Could not save the product." });
-  }
-});
+  },
+);
 
 async function start() {
   await mongoose.connect(process.env.MONGODB_URI);

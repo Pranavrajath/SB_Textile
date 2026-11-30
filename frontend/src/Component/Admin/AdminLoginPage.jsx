@@ -1,9 +1,15 @@
-import React from 'react'
+import { LoginForm } from "../Users/UserLoginPage.jsx";
 
-const AdminLoginPage = () => {
+const AdminLoginPage = ({ submitting, setSubmitting }) => {
   return (
-    <div>AdminLoginPage</div>
-  )
-}
+    <LoginForm
+      role="admin"
+      redirectTo="/admin"
+      buttonLabel="Log in as admin"
+      submitting={submitting}
+      setSubmitting={setSubmitting}
+    />
+  );
+};
 
-export default AdminLoginPage
+export default AdminLoginPage;
