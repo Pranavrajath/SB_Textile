@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "../Context/AuthContext.jsx";
+import { useAuth } from "../../Context/AuthContext";
 
 const inputClass =
   "mt-2 block w-full rounded-xl border border-[#e4cbbb] bg-[#fff8ec] px-4 py-3 focus-visible:outline-2 focus-visible:outline-[#842849]";

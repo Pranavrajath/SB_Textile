@@ -14,7 +14,7 @@ const LoginPage = () => {
 
   return (
     <div className="min-h-screen bg-[#fff8ec] text-[#362019]">
-      <Navbar />
+    
 
       <main className="mx-auto max-w-md px-5 py-12 sm:py-16">
         <div className="rounded-3xl border border-[#e4cbbb] bg-white p-6 shadow-sm sm:p-8">
