@@ -3,9 +3,33 @@ const argon2 = require("argon2");
 const { rateLimit } = require("express-rate-limit");
 const User = require("../models/User");
 const Admin = require("../models/Admin");
+const jwt = require("jsonwebtoken");
 
 const router = express.Router();
 const accountModels = { user: User, admin: Admin };
+const jwtSecret = process.env.JWT_SECRET;
+
+if (!/^[a-f0-9]{64}$/i.test(jwtSecret ?? "")) {
+  throw new Error(
+    "Set JWT_SECRET to a 64-character hex secret in server/.env.",
+  );
+}
+
+const signingKey = Buffer.from(jwtSecret, "hex");
+const cookieName = "sb_auth";
+const tokenLifetimeSeconds = 15 * 60;
+
+const tokenClaims = {
+  issuer: "sb-textile",
+  audience: "sb-textile-api",
+};
+
+const cookieOptions = {
+  httpOnly: true,
+  sameSite: "lax",
+  secure: process.env.NODE_ENV === "production",
+  path: "/api",
+};
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -48,7 +72,9 @@ function login(role) {
       email.length > 254 ||
       password.length > 128
     ) {
-      return res.status(400).json({ message: "Enter your email and password." });
+      return res
+        .status(400)
+        .json({ message: "Enter your email and password." });
     }
 
     try {
@@ -60,19 +86,20 @@ function login(role) {
         return res.status(401).json({ message: "Invalid email or password." });
       }
 
-      req.session.regenerate((error) => {
-        if (error) return next(error);
-
-        req.session.accountId = account._id.toString();
-        req.session.role = role;
-
-        req.session.save((saveError) => {
-          if (saveError) return next(saveError);
-
-          res.set("Cache-Control", "no-store");
-          res.json(publicProfile(account, role));
-        });
+      const token = jwt.sign({ role }, signingKey, {
+        ...tokenClaims,
+        algorithm: "HS256",
+        subject: account._id.toString(),
+        expiresIn: tokenLifetimeSeconds,
       });
+
+      res.cookie(cookieName, token, {
+        ...cookieOptions,
+        maxAge: tokenLifetimeSeconds * 1000,
+      });
+
+      res.set("Cache-Control", "no-store");
+      return res.json(publicProfile(account, role));
     } catch (error) {
       next(error);
     }
@@ -80,25 +107,46 @@ function login(role) {
 }
 
 async function requireAccount(req, res, next) {
-  const { accountId, role } = req.session ?? {};
+  const token = req.cookies[cookieName];
 
-  if (!accountId || (role !== "admin" && role !== "user")) {
+  if (typeof token !== "string") {
     return res.status(401).json({ message: "Please log in." });
   }
 
+  let claims;
+
   try {
-    const account = await accountModels[role]
-      .findById(accountId)
+    claims = jwt.verify(token, signingKey, {
+      ...tokenClaims,
+      algorithms: ["HS256"],
+    });
+  } catch {
+    return res.status(401).json({ message: "Please log in again." });
+  }
+
+  if (
+    typeof claims !== "object" ||
+    (claims.role !== "admin" && claims.role !== "user") ||
+    typeof claims.sub !== "string" ||
+    !/^[a-f0-9]{24}$/i.test(claims.sub) ||
+    !Number.isInteger(claims.exp)
+  ) {
+    return res.status(401).json({ message: "Please log in again." });
+  }
+
+  try {
+    const account = await accountModels[claims.role]
+      .findById(claims.sub)
       .select("name email");
 
     if (!account) {
       return res.status(401).json({ message: "Please log in again." });
     }
 
-    req.account = publicProfile(account, role);
-    next();
+    req.account = publicProfile(account, claims.role);
+    return next();
   } catch (error) {
-    next(error);
+    return next(error);
   }
 }
 
@@ -118,13 +166,10 @@ router.get("/me", requireAccount, (req, res) => {
   res.json(req.account);
 });
 
-router.post("/logout", requireClientOrigin, (req, res, next) => {
-  req.session.destroy((error) => {
-    if (error) return next(error);
-
-    res.clearCookie("sb_session", { path: "/" });
-    res.sendStatus(204);
-  });
+router.post("/logout", requireClientOrigin, (req, res) => {
+  res.clearCookie(cookieName, cookieOptions);
+  res.set("Cache-Control", "no-store");
+  return res.sendStatus(204);
 });
 
 router.post(
@@ -145,7 +190,7 @@ router.post(
         message: "Enter your name, email, and password.",
       });
     }
-    //  
+    //
 
     const cleanName = name.trim();
     const cleanEmail = email.trim().toLowerCase();

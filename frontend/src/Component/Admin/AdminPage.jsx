@@ -32,7 +32,9 @@ const AdminPage = () => {
         setProducts(await response.json());
       } catch {
         if (!controller.signal.aborted) {
-          setLoadError("Could not load products. Start Express and reload this page.");
+          setLoadError(
+            "Could not load products. Start Express and reload this page.",
+          );
         }
       } finally {
         if (!controller.signal.aborted) setLoading(false);
@@ -67,9 +69,14 @@ const AdminPage = () => {
     try {
       const response = await fetch(productsUrl, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, category, price, unit }),
       });
+
+      if (response.status === 401) {
+        throw new Error("Your session expired. Log in again to add products.");
+      }
 
       if (!response.ok) {
         const error = await response.json().catch(() => null);
@@ -89,7 +96,7 @@ const AdminPage = () => {
 
   const ready = !loading && !loadError;
   const categoryCount = new Set(
-    products.map((product) => product.category.trim().toLowerCase())
+    products.map((product) => product.category.trim().toLowerCase()),
   ).size;
 
   return (
@@ -157,8 +164,15 @@ const AdminPage = () => {
 
               <label className="font-medium">
                 Selling unit
-                <select name="unit" defaultValue="" required className={inputClass}>
-                  <option value="" disabled>Choose a unit</option>
+                <select
+                  name="unit"
+                  defaultValue=""
+                  required
+                  className={inputClass}
+                >
+                  <option value="" disabled>
+                    Choose a unit
+                  </option>
                   <option value="meter">Per metre</option>
                   <option value="piece">Per piece</option>
                   <option value="set">Per set</option>
@@ -174,10 +188,14 @@ const AdminPage = () => {
             </fieldset>
 
             {saveError && (
-              <p role="alert" className="mt-4 text-red-700">{saveError}</p>
+              <p role="alert" className="mt-4 text-red-700">
+                {saveError}
+              </p>
             )}
             {success && (
-              <p role="status" className="mt-4 text-green-800">{success}</p>
+              <p role="status" className="mt-4 text-green-800">
+                {success}
+              </p>
             )}
           </form>
         </section>
@@ -187,8 +205,16 @@ const AdminPage = () => {
             Product catalog
           </h2>
 
-          {loading && <p role="status" className="mt-4">Loading products…</p>}
-          {loadError && <p role="alert" className="mt-4 text-red-700">{loadError}</p>}
+          {loading && (
+            <p role="status" className="mt-4">
+              Loading products…
+            </p>
+          )}
+          {loadError && (
+            <p role="alert" className="mt-4 text-red-700">
+              {loadError}
+            </p>
+          )}
 
           {ready && products.length === 0 && (
             <p className="mt-4">Add your first product using the form above.</p>
@@ -196,13 +222,24 @@ const AdminPage = () => {
 
           {ready && products.length > 0 && (
             <div className="mt-4 overflow-x-auto">
-              <table aria-labelledby="catalog-heading" className="w-full text-left">
+              <table
+                aria-labelledby="catalog-heading"
+                className="w-full text-left"
+              >
                 <thead className="bg-[#fff0df]">
                   <tr>
-                    <th scope="col" className="p-3">Product</th>
-                    <th scope="col" className="p-3">Category</th>
-                    <th scope="col" className="p-3">Price</th>
-                    <th scope="col" className="p-3">Unit</th>
+                    <th scope="col" className="p-3">
+                      Product
+                    </th>
+                    <th scope="col" className="p-3">
+                      Category
+                    </th>
+                    <th scope="col" className="p-3">
+                      Price
+                    </th>
+                    <th scope="col" className="p-3">
+                      Unit
+                    </th>
                   </tr>
                 </thead>
                 <tbody>

@@ -3,9 +3,8 @@ require("dotenv").config();
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
+const cookieParser = require("cookie-parser");
 const Product = require("./models/Product");
-const session = require("express-session");
-const MongoStore = require("connect-mongo");
 const {
   authRouter,
   requireAccount,
@@ -14,29 +13,14 @@ const {
 } = require("./routes/auth");
 
 const app = express();
-if (!process.env.SESSION_SECRET) {
-  throw new Error("Set SESSION_SECRET in server/.env.");
+
+if (!process.env.CLIENT_ORIGIN) {
+  throw new Error("Set CLIENT_ORIGIN in server/.env.");
 }
 
 app.use(cors({ origin: process.env.CLIENT_ORIGIN, credentials: true }));
 app.use(express.json({ limit: "16kb" }));
-
-app.use(
-  session({
-    name: "sb_session",
-    secret: process.env.SESSION_SECRET,
-    store: MongoStore.create({ mongoUrl: process.env.MONGODB_URI }),
-    resave: false,
-    saveUninitialized: false,
-    cookie: {
-      path: "/",
-      httpOnly: true,
-      sameSite: "lax",
-      secure: false,
-      maxAge: 8 * 60 * 60 * 1000,
-    },
-  }),
-);
+app.use(cookieParser());
 
 app.use("/api/auth", authRouter);
 
@@ -70,7 +54,7 @@ app.post(
         return res.status(400).json({ message: error.message });
       }
 
-      console.error(error);
+      console.error("POST /api/products failed:", error);
       res.status(500).json({ message: "Could not save the product." });
     }
   },
