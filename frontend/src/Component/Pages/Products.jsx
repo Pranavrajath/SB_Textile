@@ -92,21 +92,7 @@ function ProductCard({ product }) {
           )}
         </p>
 
-        {sizes.length > 0 && (
-          <div className="mt-auto pt-4">
-            <p className="text-sm font-semibold">Available sizes</p>
-            <ul className="mt-2 flex flex-wrap gap-1.5">
-              {sizes.map((size) => (
-                <li
-                  key={size}
-                  className="rounded-md border border-[#e4cbbb] bg-[#fff8ec] px-2 py-1 text-sm"
-                >
-                  {size}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+
         <ProductCartControls product={product} />
       </div>
     </article>
