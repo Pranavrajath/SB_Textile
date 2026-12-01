@@ -31,6 +31,30 @@ async function authRequest(path, options) {
   return data;
 }
 
+async function restoreSession() {
+  const navigation = window.performance.getEntriesByType("navigation")[0];
+
+  let profile;
+  try {
+    profile = await authRequest("/me");
+  } catch (error) {
+    if (error.status === 401) return null;
+    throw error;
+  }
+
+  if (navigation?.type !== "reload") {
+    return profile;
+  }
+
+  await authRequest("/logout", { method: "POST" });
+
+  if (/^\/(?:admin|user)(?:\/|$)/i.test(window.location.pathname)) {
+    window.location.replace("/login");
+  }
+
+  return null;
+}
+
 const AuthContext = ({ children }) => {
   const [account, setAccount] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -40,7 +64,7 @@ const AuthContext = ({ children }) => {
   useEffect(() => {
     let active = true;
 
-    initialRequest.current ??= authRequest("/me");
+    initialRequest.current ??= restoreSession();
 
     initialRequest.current
       .then((profile) => {

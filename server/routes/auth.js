@@ -145,6 +145,7 @@ router.post(
         message: "Enter your name, email, and password.",
       });
     }
+    //  
 
     const cleanName = name.trim();
     const cleanEmail = email.trim().toLowerCase();
@@ -164,9 +165,9 @@ router.post(
       });
     }
 
-    if (password.length < 15 || password.length > 128) {
+    if (password.length < 8 || password.length > 20) {
       return res.status(400).json({
-        message: "Use a password between 15 and 128 characters.",
+        message: "Use a password between 8 and 20 characters.",
       });
     }
 

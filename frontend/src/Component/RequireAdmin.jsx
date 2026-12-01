@@ -1,4 +1,4 @@
-import { Navigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useAuth } from "../Context/AuthContext.jsx";
 
 const RequireAdmin = ({ children }) => {
@@ -12,8 +12,16 @@ const RequireAdmin = ({ children }) => {
     return <p role="alert" className="p-6 text-red-700">{sessionError}</p>;
   }
 
-  if (!account) return <Navigate to="/login" replace />;
-  if (account.role !== "admin") return <Navigate to="/products" replace />;
+  if (account?.role !== "admin") {
+    return (
+      <main className="mx-auto max-w-4xl px-5 py-12">
+        <h1 className="font-serif text-3xl font-bold">404 — Page not found</h1>
+        <Link to="/" className="mt-4 inline-block text-[#842849] underline">
+          Back to home
+        </Link>
+      </main>
+    );
+  }
 
   return children;
 };

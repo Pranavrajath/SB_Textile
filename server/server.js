@@ -63,7 +63,7 @@ app.post(
         return res.status(400).json({ message: "Price must be a number." });
       }
 
-      const product = await create({ name, category, price, unit });
+      const product = await Product.create({ name, category, price, unit });
       res.status(201).json(product);
     } catch (error) {
       if (error.name === "ValidationError") {

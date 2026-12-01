@@ -4,12 +4,10 @@ import RequireAdmin from "../RequireAdmin.jsx";
 
 const AdminPortal = () => {
   return (
-    <RequireAdmin>
       <Routes>
         <Route index element={<AdminPage />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Routes>
-    </RequireAdmin>
   );
 };
 
