@@ -1,9 +1,7 @@
+import { apiUrl } from "../apiUrl.js";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
-const apiUrl = (
-  import.meta.env.VITE_API_URL || "http://localhost:5000"
-).replace(/\/+$/, "");
 
 const inputClass =
   "mt-1 block w-full rounded-xl border border-[#e4cbbb] bg-[#fff8ec] px-4 py-3";

@@ -1,3 +1,4 @@
+import { apiUrl } from "../apiUrl.js";
 import React, {
   createContext,
   useContext,
@@ -7,9 +8,6 @@ import React, {
 } from "react";
 
 const AuthStateContext = createContext(null);
-const apiUrl = (
-  import.meta.env.VITE_API_URL || "http://localhost:5000"
-).replace(/\/+$/, "");
 
 async function authRequest(path, options) {
   const response = await fetch(`${apiUrl}/api/auth${path}`, {

@@ -34,31 +34,78 @@ app.get("/api/products", async (req, res) => {
   }
 });
 
-app.post(
-  "/api/products",
-  requireClientOrigin,
-  requireAccount,
-  requireAdmin,
-  async (req, res) => {
-    try {
-      const { name, category, price, unit } = req.body ?? {};
+async function saveProduct(req, res) {
+  const { id } = req.params;
+  const { name, category, price, unit, image, sizes } = req.body ?? {};
 
-      if (typeof price !== "number" || !Number.isFinite(price)) {
-        return res.status(400).json({ message: "Price must be a number." });
-      }
+  if (id && !mongoose.isObjectIdOrHexString(id)) {
+    return res.status(400).json({ message: "Invalid product ID." });
+  }
 
-      const product = await Product.create({ name, category, price, unit });
-      res.status(201).json(product);
-    } catch (error) {
-      if (error.name === "ValidationError") {
-        return res.status(400).json({ message: error.message });
-      }
+  if (
+    typeof name !== "string" ||
+    !name.trim() ||
+    typeof category !== "string" ||
+    !category.trim() ||
+    typeof price !== "number" ||
+    !Number.isFinite(price) ||
+    price < 0 ||
+    !["meter", "piece", "set"].includes(unit)
+  ) {
+    return res
+      .status(400)
+      .json({
+        message: "Enter a name, category, valid price and selling unit.",
+      });
+  }
 
-      console.error("POST /api/products failed:", error);
-      res.status(500).json({ message: "Could not save the product." });
+  if (
+    (image !== undefined && typeof image !== "string") ||
+    (sizes !== undefined &&
+      (!Array.isArray(sizes) || sizes.some((size) => typeof size !== "string")))
+  ) {
+    return res
+      .status(400)
+      .json({ message: "Enter valid image and size fields." });
+  }
+
+  const fields = { name, category, price, unit };
+  if (image !== undefined) fields.image = image;
+  if (sizes !== undefined) fields.sizes = sizes;
+
+  try {
+    if (!id) {
+      const product = await Product.create(fields);
+      return res.status(201).json(product);
     }
-  },
-);
+
+    const product = await Product.findByIdAndUpdate(
+      id,
+      { $set: fields },
+      {
+        returnDocument: "after",
+        runValidators: true,
+      },
+    );
+
+    if (!product) {
+      return res.status(404).json({ message: "Product not found." });
+    }
+
+    return res.json(product);
+  } catch (error) {
+    if (error.name === "ValidationError") {
+      return res.status(400).json({ message: error.message });
+    }
+
+    console.error("Product save failed:", error);
+    return res.status(500).json({ message: "Could not save the product." });
+  }
+}
+
+const adminOnly = [requireClientOrigin, requireAccount, requireAdmin];
+app.post("/api/products", adminOnly, saveProduct);
+app.patch("/api/products/:id", adminOnly, saveProduct);
 
 async function start() {
   await mongoose.connect(process.env.MONGODB_URI);

@@ -1,3 +1,4 @@
+import { apiUrl } from "../apiUrl.js";
 import React, {
   createContext,
   useContext,
@@ -8,8 +9,7 @@ import React, {
 
 const ProductDataContext = createContext(null);
 
-const apiUrl = import.meta.env.VITE_API_URL || "http://127.0.0.1:5000";
-const productsUrl = `${apiUrl.replace(/\/+$/, "")}/api/products`;
+const productsUrl = `${apiUrl}/api/products`;
 
 async function fetchProducts() {
   const response = await fetch(productsUrl);
@@ -49,12 +49,18 @@ const ProductsContext = ({ children }) => {
     };
   }, []);
 
-  async function addProduct(product) {
-    const response = await fetch(productsUrl, {
-      method: "POST",
+  async function saveProduct(product, id) {
+    const url = id ? `${productsUrl}/${encodeURIComponent(id)}` : productsUrl;
+    const response = await fetch(url, {
+      method: id ? "PATCH" : "POST",
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(product),
     });
+
+    if (response.status === 401) {
+      throw new Error("Your session expired. Log in again to save products.");
+    }
 
     if (!response.ok) {
       const error = await response.json().catch(() => null);
@@ -62,14 +68,20 @@ const ProductsContext = ({ children }) => {
     }
 
     const savedProduct = await response.json();
-    setProducts((current) => [savedProduct, ...current]);
+    setProducts((current) =>
+      id
+        ? current.map((product) =>
+            product._id === id ? savedProduct : product,
+          )
+        : [savedProduct, ...current],
+    );
 
     return savedProduct;
   }
 
   return (
     <ProductDataContext.Provider
-      value={{ products, loading, loadError, addProduct }}
+      value={{ products, loading, loadError, saveProduct }}
     >
       {children}
     </ProductDataContext.Provider>
