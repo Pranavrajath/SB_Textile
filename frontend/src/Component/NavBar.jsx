@@ -1,4 +1,6 @@
 import { Link, NavLink } from "react-router-dom";
+import { useAuth } from "../Context/AuthContext.jsx";
+import { useCart } from "../Context/CartContext.jsx";
 
 const navLinkClass = ({ isActive }) =>
   `shrink-0 rounded-full border px-4 py-2 transition-colors ${
@@ -8,6 +10,9 @@ const navLinkClass = ({ isActive }) =>
   }`;
 
 const Navbar = () => {
+  const { account } = useAuth();
+  const { count } = useCart();
+
   return (
     <header className="sticky top-0 z-50 border-b border-[#e4cbbb] bg-[#fff8ec]">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-3 sm:px-8">
@@ -40,6 +45,27 @@ const Navbar = () => {
             Log in
           </NavLink>
 
+          {account?.role === "user" && (
+            <NavLink
+              to="/cart"
+              aria-label={`Cart, ${count} ${count === 1 ? "item" : "items"}`}
+              className={({ isActive }) =>
+                `inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 transition-colors ${
+                  isActive
+                    ? "border-[#315d28] bg-[#315d28] text-white"
+                    : "border-[#a9c790] bg-[#f2f9e9] text-[#315d28] hover:bg-[#e4f2d8]"
+                }`
+              }
+            >
+              Cart
+              <span
+                aria-hidden="true"
+                className="rounded-full bg-white px-2 py-0.5 text-xs font-bold text-[#315d28]"
+              >
+                {count}
+              </span>
+            </NavLink>
+          )}
         </nav>
       </div>
     </header>

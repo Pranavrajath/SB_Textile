@@ -8,6 +8,7 @@ import AdminPortal from "./Component/Admin/AdminPortal";
 import UsersPortal from "./Component/Users/UsersPortal";
 import UserSignupPage from "./Component/UserSignupPage";
 import RequireAdmin from "./Component/RequireAdmin.jsx";
+import CartPage from "./Component/Pages/CartPage.jsx";
 
 const App = () => {
   return (
@@ -19,6 +20,7 @@ const App = () => {
         <Route path="/products" element={<Products />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<UserSignupPage />} />
+        <Route path="/cart" element={<CartPage />} />
 
         <Route
           path="/admin/*"

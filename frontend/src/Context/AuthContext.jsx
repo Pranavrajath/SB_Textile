@@ -1,19 +1,17 @@
+import { runSessionChange, sessionRequest } from "../sessionRequest.js";
 import { apiUrl } from "../apiUrl.js";
-import React, {
-  createContext,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 
 const AuthStateContext = createContext(null);
 
 async function authRequest(path, options) {
-  const response = await fetch(`${apiUrl}/api/auth${path}`, {
-    ...options,
-    credentials: "include",
-  });
+  const response =
+    path === "/me"
+      ? await sessionRequest("/api/auth/me")
+      : await fetch(`${apiUrl}/api/auth${path}`, {
+          ...options,
+          credentials: "include",
+        });
 
   if (response.status === 204) return null;
 
@@ -30,27 +28,12 @@ async function authRequest(path, options) {
 }
 
 async function restoreSession() {
-  const navigation = window.performance.getEntriesByType("navigation")[0];
-
-  let profile;
   try {
-    profile = await authRequest("/me");
+    return await authRequest("/me");
   } catch (error) {
     if (error.status === 401) return null;
     throw error;
   }
-
-  if (navigation?.type !== "reload") {
-    return profile;
-  }
-
-  await authRequest("/logout", { method: "POST" });
-
-  if (/^\/(?:admin|user)(?:\/|$)/i.test(window.location.pathname)) {
-    window.location.replace("/login");
-  }
-
-  return null;
 }
 
 const AuthContext = ({ children }) => {
@@ -83,11 +66,13 @@ const AuthContext = ({ children }) => {
   }, []);
 
   async function login(role, credentials) {
-    const profile = await authRequest(`/${role}/login`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(credentials),
-    });
+    const profile = await runSessionChange(() =>
+      authRequest(`/${role}/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(credentials),
+      }),
+    );
 
     setAccount(profile);
     setSessionError("");
@@ -95,7 +80,7 @@ const AuthContext = ({ children }) => {
   }
 
   async function logout() {
-    await authRequest("/logout", { method: "POST" });
+    await runSessionChange(() => authRequest("/logout", { method: "POST" }));
     setAccount(null);
   }
 

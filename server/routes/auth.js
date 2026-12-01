@@ -1,8 +1,10 @@
+const { createHash, randomBytes } = require("node:crypto");
 const express = require("express");
 const argon2 = require("argon2");
 const { rateLimit } = require("express-rate-limit");
 const User = require("../models/User");
 const Admin = require("../models/Admin");
+const RefreshSession = require("../models/RefreshSession");
 const jwt = require("jsonwebtoken");
 
 const router = express.Router();
@@ -18,6 +20,8 @@ if (!/^[a-f0-9]{64}$/i.test(jwtSecret ?? "")) {
 const signingKey = Buffer.from(jwtSecret, "hex");
 const cookieName = "sb_auth";
 const tokenLifetimeSeconds = 15 * 60;
+const refreshLifetimeMs = 7 * 24 * 60 * 60 * 1000;
+const refreshCookieName = "sb_refresh";
 
 const tokenClaims = {
   issuer: "sb-textile",
@@ -30,6 +34,39 @@ const cookieOptions = {
   secure: process.env.NODE_ENV === "production",
   path: "/api",
 };
+
+const refreshCookieOptions = { ...cookieOptions, path: "/api/auth" };
+
+function hashRefreshToken(token) {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+function readRefreshHash(req) {
+  const token = req.cookies[refreshCookieName];
+  return typeof token === "string" && /^[a-f0-9]{64}$/.test(token)
+    ? hashRefreshToken(token)
+    : null;
+}
+
+function setSessionCookies(res, session, refreshToken) {
+  const remainingMs = session.expiresAt.getTime() - Date.now();
+  const accessSeconds = Math.min(tokenLifetimeSeconds, Math.max(0, Math.floor(remainingMs / 1000)));
+  const accessToken = jwt.sign({
+    role: session.role,
+    sid: session._id.toString(),
+  }, signingKey, {
+    ...tokenClaims,
+    algorithm: "HS256",
+    subject: session.accountId.toString(),
+    expiresIn: accessSeconds,
+  });
+
+  res.cookie(cookieName, accessToken, { ...cookieOptions, maxAge: accessSeconds * 1000 });
+  res.cookie(refreshCookieName, refreshToken, {
+    ...refreshCookieOptions,
+    maxAge: Math.max(0, remainingMs),
+  });
+}
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -86,17 +123,18 @@ function login(role) {
         return res.status(401).json({ message: "Invalid email or password." });
       }
 
-      const token = jwt.sign({ role }, signingKey, {
-        ...tokenClaims,
-        algorithm: "HS256",
-        subject: account._id.toString(),
-        expiresIn: tokenLifetimeSeconds,
+      const previousHash = readRefreshHash(req);
+      if (previousHash) await RefreshSession.deleteOne({ tokenHash: previousHash });
+
+      const refreshToken = randomBytes(32).toString("hex");
+      const session = await RefreshSession.create({
+        tokenHash: hashRefreshToken(refreshToken),
+        accountId: account._id,
+        role,
+        expiresAt: new Date(Date.now() + refreshLifetimeMs),
       });
 
-      res.cookie(cookieName, token, {
-        ...cookieOptions,
-        maxAge: tokenLifetimeSeconds * 1000,
-      });
+      setSessionCookies(res, session, refreshToken);
 
       res.set("Cache-Control", "no-store");
       return res.json(publicProfile(account, role));
@@ -129,12 +167,25 @@ async function requireAccount(req, res, next) {
     (claims.role !== "admin" && claims.role !== "user") ||
     typeof claims.sub !== "string" ||
     !/^[a-f0-9]{24}$/i.test(claims.sub) ||
+    typeof claims.sid !== "string" ||
+    !/^[a-f0-9]{24}$/i.test(claims.sid) ||
     !Number.isInteger(claims.exp)
   ) {
     return res.status(401).json({ message: "Please log in again." });
   }
 
   try {
+    const sessionExists = await RefreshSession.exists({
+      _id: claims.sid,
+      accountId: claims.sub,
+      role: claims.role,
+      expiresAt: { $gt: new Date() },
+    });
+
+    if (!sessionExists) {
+      return res.status(401).json({ message: "Please log in again." });
+    }
+
     const account = await accountModels[claims.role]
       .findById(claims.sub)
       .select("name email");
@@ -166,10 +217,51 @@ router.get("/me", requireAccount, (req, res) => {
   res.json(req.account);
 });
 
-router.post("/logout", requireClientOrigin, (req, res) => {
-  res.clearCookie(cookieName, cookieOptions);
+router.post("/refresh", requireClientOrigin, async (req, res, next) => {
   res.set("Cache-Control", "no-store");
-  return res.sendStatus(204);
+  const tokenHash = readRefreshHash(req);
+
+  if (!tokenHash) {
+    return res.status(401).json({ message: "Please log in again." });
+  }
+
+  try {
+    const refreshToken = randomBytes(32).toString("hex");
+    const session = await RefreshSession.findOneAndUpdate(
+      { tokenHash, expiresAt: { $gt: new Date() } },
+      { $set: { tokenHash: hashRefreshToken(refreshToken) } },
+      { returnDocument: "after" },
+    );
+
+    if (!session) {
+      return res.status(401).json({ message: "Please log in again." });
+    }
+
+    const account = await accountModels[session.role].exists({ _id: session.accountId });
+    if (!account) {
+      await RefreshSession.deleteOne({ _id: session._id });
+      return res.status(401).json({ message: "Please log in again." });
+    }
+
+    setSessionCookies(res, session, refreshToken);
+    return res.sendStatus(204);
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.post("/logout", requireClientOrigin, async (req, res, next) => {
+  try {
+    const tokenHash = readRefreshHash(req);
+    if (tokenHash) await RefreshSession.deleteOne({ tokenHash });
+
+    res.clearCookie(cookieName, cookieOptions);
+    res.clearCookie(refreshCookieName, refreshCookieOptions);
+    res.set("Cache-Control", "no-store");
+    return res.sendStatus(204);
+  } catch (error) {
+    return next(error);
+  }
 });
 
 router.post(

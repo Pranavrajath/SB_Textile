@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { useProducts } from "../../Context/ProductsContext.jsx";
+import ProductCartControls from "../ProductCartControls.jsx";
 
 const priceFormatter = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -106,6 +107,7 @@ function ProductCard({ product }) {
             </ul>
           </div>
         )}
+        <ProductCartControls product={product} />
       </div>
     </article>
   );

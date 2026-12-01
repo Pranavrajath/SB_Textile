@@ -5,12 +5,15 @@ import App from "./App.jsx";
 import ProductsContext from "./Context/ProductsContext.jsx";
 import "./index.css";
 import { AuthProvider } from "./Context/AuthContext.jsx";
+import { CartProvider } from "./Context/CartContext.jsx";
 
 createRoot(document.getElementById("root")).render(
   <BrowserRouter>
     <ProductsContext>
       <AuthProvider>
-        <App />
+        <CartProvider>
+          <App />
+        </CartProvider>
       </AuthProvider>
     </ProductsContext>
     <ToastContainer autoClose={1500} />

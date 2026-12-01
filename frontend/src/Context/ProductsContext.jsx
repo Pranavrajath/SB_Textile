@@ -1,3 +1,4 @@
+import { sessionRequest } from "../sessionRequest.js";
 import { apiUrl } from "../apiUrl.js";
 import React, {
   createContext,
@@ -9,10 +10,10 @@ import React, {
 
 const ProductDataContext = createContext(null);
 
-const productsUrl = `${apiUrl}/api/products`;
+const productsPath = "/api/products";
 
 async function fetchProducts() {
-  const response = await fetch(productsUrl);
+  const response = await fetch(`${apiUrl}${productsPath}`);
 
   if (!response.ok) {
     throw new Error("Could not load products.");
@@ -50,10 +51,11 @@ const ProductsContext = ({ children }) => {
   }, []);
 
   async function saveProduct(product, id) {
-    const url = id ? `${productsUrl}/${encodeURIComponent(id)}` : productsUrl;
-    const response = await fetch(url, {
+    const path = id
+      ? `${productsPath}/${encodeURIComponent(id)}`
+      : productsPath;
+    const response = await sessionRequest(path, {
       method: id ? "PATCH" : "POST",
-      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(product),
     });
