@@ -1,4 +1,5 @@
-import { Link, NavLink } from "react-router-dom";
+import { useState } from "react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../Context/AuthContext.jsx";
 import { useCart } from "../Context/CartContext.jsx";
 
@@ -7,9 +8,7 @@ const linkBase =
 
 const navLinkClass = ({ isActive }) =>
   `${linkBase} border-[#842849] focus-visible:outline-[#842849] ${
-    isActive
-      ? "bg-[#842849] text-white"
-      : "text-[#842849] hover:bg-[#f8ded8]"
+    isActive ? "bg-[#842849] text-white" : "text-[#842849] hover:bg-[#f8ded8]"
   }`;
 
 const cartLinkClass = ({ isActive }) =>
@@ -20,8 +19,27 @@ const cartLinkClass = ({ isActive }) =>
   }`;
 
 export default function Navbar() {
-  const { account } = useAuth();
+  const { account, loading, logout } = useAuth();
   const { count } = useCart();
+  const navigate = useNavigate();
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
+
+  async function handleLogout() {
+    if (loggingOut) return;
+
+    setLoggingOut(true);
+    setLogoutError("");
+
+    try {
+      await logout();
+      navigate("/login", { replace: true });
+    } catch {
+      setLogoutError("Could not log out. Please try again.");
+    } finally {
+      setLoggingOut(false);
+    }
+  }
 
   return (
     <header className="sticky top-0 z-50 border-b border-[#e4cbbb] bg-[#fff8ec]">
@@ -51,9 +69,21 @@ export default function Navbar() {
             Products
           </NavLink>
 
-          <NavLink to="/login" className={navLinkClass}>
-            Log in
-          </NavLink>
+          {!loading &&
+            (account ? (
+              <button
+                type="button"
+                onClick={handleLogout}
+                disabled={loggingOut}
+                className={`${linkBase} border-[#842849] text-[#842849] enabled:hover:bg-[#f8ded8] focus-visible:outline-[#842849] disabled:cursor-wait disabled:opacity-60`}
+              >
+                {loggingOut ? "Logging out…" : "Log out"}
+              </button>
+            ) : (
+              <NavLink to="/login" className={navLinkClass}>
+                Log in
+              </NavLink>
+            ))}
 
           {account?.role === "user" && (
             <NavLink
@@ -71,6 +101,11 @@ export default function Navbar() {
             </NavLink>
           )}
         </nav>
+        {account && logoutError && (
+          <p role="alert" className="w-full text-sm text-red-700">
+            {logoutError}
+          </p>
+        )}
       </div>
     </header>
   );
