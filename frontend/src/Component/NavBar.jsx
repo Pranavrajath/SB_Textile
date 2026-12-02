@@ -2,36 +2,46 @@ import { Link, NavLink } from "react-router-dom";
 import { useAuth } from "../Context/AuthContext.jsx";
 import { useCart } from "../Context/CartContext.jsx";
 
+const linkBase =
+  "inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border px-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-4";
+
 const navLinkClass = ({ isActive }) =>
-  `shrink-0 rounded-full border px-4 py-2 transition-colors ${
+  `${linkBase} border-[#842849] focus-visible:outline-[#842849] ${
     isActive
-      ? "border-[#842849] bg-[#842849] text-white"
-      : "border-[#842849] text-[#842849] hover:bg-[#f8ded8]"
+      ? "bg-[#842849] text-white"
+      : "text-[#842849] hover:bg-[#f8ded8]"
   }`;
 
-const Navbar = () => {
+const cartLinkClass = ({ isActive }) =>
+  `${linkBase} gap-1.5 focus-visible:outline-[#315d28] ${
+    isActive
+      ? "border-[#315d28] bg-[#315d28] text-white"
+      : "border-[#a9c790] bg-[#f2f9e9] text-[#315d28] hover:bg-[#e4f2d8]"
+  }`;
+
+export default function Navbar() {
   const { account } = useAuth();
   const { count } = useCart();
 
   return (
     <header className="sticky top-0 z-50 border-b border-[#e4cbbb] bg-[#fff8ec]">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-3 sm:px-8">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-2 px-3 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-6 sm:px-6 sm:py-3 lg:px-8">
         <Link
           to="/"
-          className="flex items-center gap-3 font-serif text-xl font-bold"
+          className="inline-flex min-h-11 w-fit max-w-full items-center gap-2.5 rounded-lg font-serif text-lg font-bold leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#842849] sm:gap-3 sm:text-xl"
         >
           <span
             aria-hidden="true"
-            className="grid size-10 shrink-0 place-items-center rounded-full bg-[#842849] text-xl text-white"
+            className="grid size-9 shrink-0 place-items-center rounded-full bg-[#842849] text-xl text-white sm:size-10"
           >
             ✿
           </span>
-          Sri Basava Textiles
+          <span>Sri Basava Textiles</span>
         </Link>
 
         <nav
           aria-label="Main navigation"
-          className="flex min-w-0 max-w-full items-center gap-1 overflow-x-auto py-1 text-sm font-semibold sm:gap-2"
+          className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2"
         >
           <NavLink to="/" end className={navLinkClass}>
             Home
@@ -49,18 +59,12 @@ const Navbar = () => {
             <NavLink
               to="/cart"
               aria-label={`Cart, ${count} ${count === 1 ? "item" : "items"}`}
-              className={({ isActive }) =>
-                `inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 transition-colors ${
-                  isActive
-                    ? "border-[#315d28] bg-[#315d28] text-white"
-                    : "border-[#a9c790] bg-[#f2f9e9] text-[#315d28] hover:bg-[#e4f2d8]"
-                }`
-              }
+              className={cartLinkClass}
             >
               Cart
               <span
                 aria-hidden="true"
-                className="rounded-full bg-white px-2 py-0.5 text-xs font-bold text-[#315d28]"
+                className="rounded-full bg-white px-1.5 py-0.5 text-xs font-bold tabular-nums text-[#315d28]"
               >
                 {count}
               </span>
@@ -70,6 +74,4 @@ const Navbar = () => {
       </div>
     </header>
   );
-};
-
-export default Navbar;
+}

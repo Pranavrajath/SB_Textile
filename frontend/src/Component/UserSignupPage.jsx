@@ -1,12 +1,11 @@
-import { apiUrl } from "../apiUrl.js";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-
+import { apiUrl } from "../apiUrl.js";
 
 const inputClass =
-  "mt-1 block w-full rounded-xl border border-[#e4cbbb] bg-[#fff8ec] px-4 py-3";
+  "mt-1.5 block min-h-11 w-full min-w-0 rounded-xl border border-[#e4cbbb] bg-[#fff8ec] px-3 py-2.5 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#842849] sm:px-4";
 
-const UserSignupPage = () => {
+export default function UserSignupPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -41,27 +40,40 @@ const UserSignupPage = () => {
       });
 
       const data = await response.json().catch(() => null);
+      const responseMessage = data?.message;
 
-      if (!response.ok || typeof data?.message !== "string") {
-        setError(data?.message || "Could not complete signup. Please try again.");
+      if (!response.ok || typeof responseMessage !== "string") {
+        setError(
+          typeof responseMessage === "string" && responseMessage
+            ? responseMessage
+            : "Could not complete signup. Please try again.",
+        );
         return;
       }
 
       form.reset();
-      setMessage(data.message);
+      setMessage(responseMessage);
     } catch {
-      setError("Could not reach the server. Check that Express is running.");
+      setError("Could not reach the server. Please try again.");
     } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <main className="min-h-screen bg-[#fff8ec] px-5 py-10 text-[#362019] sm:py-16">
-      <div className="mx-auto max-w-md rounded-3xl border border-[#e4cbbb] bg-white p-6 shadow-sm sm:p-8">
-        <h1 className="font-serif text-3xl font-bold">Create a customer account</h1>
+    <main className="min-h-screen bg-[#fff8ec] px-4 pb-10 pt-6 text-[#362019] sm:px-6 sm:pb-16 sm:pt-12 lg:pt-16">
+      <section
+        aria-labelledby="signup-heading"
+        className="mx-auto w-full max-w-xl rounded-2xl border border-[#e4cbbb] bg-white p-4 shadow-sm min-[360px]:p-6 sm:rounded-3xl sm:p-8"
+      >
+        <h1
+          id="signup-heading"
+          className="font-serif text-3xl font-bold leading-tight sm:text-4xl"
+        >
+          Create a customer account
+        </h1>
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4 sm:mt-6">
           <label className="block text-sm font-semibold">
             Full name
             <input
@@ -85,59 +97,79 @@ const UserSignupPage = () => {
             />
           </label>
 
-          <label className="block text-sm font-semibold">
-            Password
-            <input
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              minLength={8}
-              maxLength={20}
-              aria-describedby="password-hint"
-              required
-              className={inputClass}
-            />
-          </label>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <label className="block min-w-0 text-sm font-semibold">
+              Password
+              <input
+                name="password"
+                type="password"
+                autoComplete="new-password"
+                minLength={8}
+                maxLength={20}
+                aria-describedby="password-hint"
+                required
+                className={inputClass}
+              />
+            </label>
 
-          <p id="password-hint" className="text-sm text-[#674539]">
-            Use at least 8 characters with the following: uppercase letters, lowercase letters, numbers, and special characters.
-          </p>
+            <p
+              id="password-hint"
+              className="text-sm leading-5 text-[#674539] sm:col-span-2 sm:row-start-2"
+            >
+              Use 8–20 characters, including uppercase and lowercase letters,
+              numbers, and special characters.
+            </p>
 
-          <label className="block text-sm font-semibold">
-            Confirm password
-            <input
-              name="confirmPassword"
-              type="password"
-              autoComplete="new-password"
-              maxLength={128}
-              required
-              className={inputClass}
-            />
-          </label>
+            <label className="block min-w-0 text-sm font-semibold sm:col-start-2 sm:row-start-1">
+              Confirm password
+              <input
+                name="confirmPassword"
+                type="password"
+                autoComplete="new-password"
+                maxLength={20}
+                required
+                className={inputClass}
+              />
+            </label>
+          </div>
 
-          {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+          {error && (
+            <p
+              role="alert"
+              className="rounded-xl bg-red-50 p-3 text-sm text-red-800 [overflow-wrap:anywhere]"
+            >
+              {error}
+            </p>
+          )}
+
           {message && (
-            <p role="status" className="text-sm text-green-800">{message}</p>
+            <p
+              role="status"
+              className="rounded-xl bg-green-50 p-3 text-sm text-green-800 [overflow-wrap:anywhere]"
+            >
+              {message}
+            </p>
           )}
 
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-full bg-[#842849] px-5 py-3 font-semibold text-white hover:bg-[#651a36] disabled:opacity-50"
+            className="min-h-11 w-full rounded-full bg-[#842849] px-5 py-3 font-semibold text-white transition-colors enabled:hover:bg-[#651a36] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#842849] disabled:cursor-wait disabled:opacity-60"
           >
             {submitting ? "Creating account…" : "Sign up"}
           </button>
         </form>
 
-        <p className="mt-5 text-sm">
+        <p className="mt-5 border-t border-[#f0dfd4] pt-2 text-center text-sm text-[#674539]">
           Already have an account?{" "}
-          <Link to="/login" className="font-semibold text-[#842849] underline">
+          <Link
+            to="/login"
+            className="inline-flex min-h-11 items-center rounded-md px-1 font-semibold text-[#842849] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#842849]"
+          >
             Log in
           </Link>
         </p>
-      </div>
+      </section>
     </main>
   );
-};
-
-export default UserSignupPage;
+}

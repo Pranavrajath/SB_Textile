@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "../../Context/AuthContext";
+import { useAuth } from "../../Context/AuthContext.jsx";
 
 const inputClass =
-  "mt-2 block w-full rounded-xl border border-[#e4cbbb] bg-[#fff8ec] px-4 py-3 focus-visible:outline-2 focus-visible:outline-[#842849]";
+  "mt-1.5 block min-h-11 w-full min-w-0 rounded-xl border border-[#e4cbbb] bg-[#fff8ec] px-3 py-2.5 text-base font-normal text-[#362019] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#842849] sm:px-4";
 
 export function LoginForm({
   role,
@@ -36,7 +36,7 @@ export function LoginForm({
       setError(
         requestError instanceof TypeError
           ? "Could not reach the server. Check that Express is running."
-          : requestError.message || "Could not sign in. Please try again."
+          : requestError?.message || "Could not sign in. Please try again.",
       );
     } finally {
       setSubmitting(false);
@@ -47,9 +47,9 @@ export function LoginForm({
     <form
       onSubmit={handleSubmit}
       aria-busy={submitting}
-      className="mt-6 space-y-4"
+      className="mt-5 min-w-0 space-y-4 sm:mt-6"
     >
-      <label className="block text-sm font-semibold">
+      <label className="block min-w-0 text-sm font-semibold">
         Email
         <input
           name="email"
@@ -61,7 +61,7 @@ export function LoginForm({
         />
       </label>
 
-      <label className="block text-sm font-semibold">
+      <label className="block min-w-0 text-sm font-semibold">
         Password
         <input
           name="password"
@@ -74,7 +74,10 @@ export function LoginForm({
       </label>
 
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p
+          role="alert"
+          className="rounded-xl bg-red-50 px-3 py-2.5 text-sm leading-5 text-red-800 [overflow-wrap:anywhere]"
+        >
           {error}
         </p>
       )}
@@ -82,7 +85,7 @@ export function LoginForm({
       <button
         type="submit"
         disabled={loading || submitting}
-        className="w-full rounded-full bg-[#842849] px-5 py-3 font-semibold text-white hover:bg-[#651a36] disabled:opacity-50"
+        className="min-h-11 w-full rounded-full bg-[#842849] px-4 py-2.5 text-sm font-semibold text-white transition-colors enabled:hover:bg-[#651a36] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#842849] disabled:cursor-wait disabled:opacity-60 sm:text-base"
       >
         {submitting ? "Signing in…" : buttonLabel}
       </button>
@@ -90,7 +93,7 @@ export function LoginForm({
   );
 }
 
-const UserLoginPage = ({ submitting, setSubmitting }) => {
+export default function UserLoginPage({ submitting, setSubmitting }) {
   return (
     <LoginForm
       role="user"
@@ -100,6 +103,4 @@ const UserLoginPage = ({ submitting, setSubmitting }) => {
       setSubmitting={setSubmitting}
     />
   );
-};
-
-export default UserLoginPage;
+}

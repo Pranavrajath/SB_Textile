@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useProducts } from "../../Context/ProductsContext.jsx";
 import ProductCartControls from "../ProductCartControls.jsx";
@@ -14,7 +14,7 @@ const numberFormatter = new Intl.NumberFormat("en-IN");
 const sizeOrder = ["XS", "S", "M", "L", "XL", "XXL", "Free Size"];
 
 const inputClass =
-  "min-h-11 w-full rounded-xl border border-[#dfc3b1] bg-white px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#842849]";
+  "min-h-11 w-full min-w-0 rounded-xl border border-[#dfc3b1] bg-white px-3 py-2 text-base sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#842849]";
 
 function getSizes(product) {
   return Array.isArray(product.sizes) ? product.sizes : [];
@@ -45,7 +45,6 @@ function ProductImage({ src, name }) {
 
 function ProductCard({ product }) {
   const { name, category, price, unit, image, rating, ratingCount } = product;
-  const sizes = getSizes(product);
   const sellingUnit = unit === "meter" ? "metre" : unit;
   const hasRating = Number.isFinite(rating) && ratingCount !== 0;
 
@@ -53,13 +52,13 @@ function ProductCard({ product }) {
     <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[#e4cbbb] bg-white transition-shadow hover:shadow-lg">
       <div className="relative">
         <ProductImage key={image} src={image} name={name} />
-        <span className="absolute left-3 top-3 max-w-[calc(100%-1.5rem)] rounded-full bg-[#fff8ec] px-3 py-1.5 text-xs font-semibold text-[#842849]">
+        <span className="absolute left-2 top-2 max-w-[calc(100%-1rem)] [overflow-wrap:anywhere] rounded-full bg-[#fff8ec] px-3 py-1.5 text-xs font-semibold text-[#842849]">
           {category}
         </span>
       </div>
 
-      <div className="flex flex-1 flex-col p-4 sm:p-5">
-        <h2 className="font-serif text-xl leading-snug [overflow-wrap:anywhere]">
+      <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-4">
+        <h2 className="font-serif text-lg leading-snug sm:text-xl [overflow-wrap:anywhere]">
           {name}
         </h2>
 
@@ -83,7 +82,7 @@ function ProductCard({ product }) {
           )}
         </div>
 
-        <p className="mt-4 text-xl font-bold">
+        <p className="mt-3 text-lg font-bold [overflow-wrap:anywhere] sm:text-xl">
           {priceFormatter.format(price)}
           {sellingUnit && (
             <span className="ml-2 text-sm font-normal text-[#674539]">
@@ -92,8 +91,9 @@ function ProductCard({ product }) {
           )}
         </p>
 
-
-        <ProductCartControls product={product} />
+        <div className="mt-auto">
+          <ProductCartControls product={product} />
+        </div>
       </div>
     </article>
   );
@@ -107,20 +107,23 @@ const Products = () => {
   const [size, setSize] = useState("");
   const [sortBy, setSortBy] = useState("newest");
 
-  const categories = [...new Set(products.map((product) => product.category))]
-    .sort((first, second) => first.localeCompare(second));
+  const categories = [
+    ...new Set(products.map((product) => product.category)),
+  ].sort((first, second) => first.localeCompare(second));
 
-  const sizes = [...new Set(products.flatMap(getSizes))].sort((first, second) => {
-    const firstIndex = sizeOrder.indexOf(first);
-    const secondIndex = sizeOrder.indexOf(second);
+  const sizes = [...new Set(products.flatMap(getSizes))].sort(
+    (first, second) => {
+      const firstIndex = sizeOrder.indexOf(first);
+      const secondIndex = sizeOrder.indexOf(second);
 
-    if (firstIndex === -1 && secondIndex === -1) {
-      return first.localeCompare(second);
-    }
-    if (firstIndex === -1) return 1;
-    if (secondIndex === -1) return -1;
-    return firstIndex - secondIndex;
-  });
+      if (firstIndex === -1 && secondIndex === -1) {
+        return first.localeCompare(second);
+      }
+      if (firstIndex === -1) return 1;
+      if (secondIndex === -1) return -1;
+      return firstIndex - secondIndex;
+    },
+  );
 
   const query = search.trim().toLowerCase();
   const visibleProducts = products.filter((product) => {
@@ -144,7 +147,9 @@ const Products = () => {
         ? product.rating
         : -1;
 
-    visibleProducts.sort((first, second) => ratingScore(second) - ratingScore(first));
+    visibleProducts.sort(
+      (first, second) => ratingScore(second) - ratingScore(first),
+    );
   }
 
   const hasFilters = Boolean(search || category || size || sortBy !== "newest");
@@ -159,12 +164,15 @@ const Products = () => {
   return (
     <main className="min-h-screen bg-[#fff8ec] text-[#362019]">
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-8 sm:py-10">
-        <header className="flex flex-wrap items-end justify-between gap-5 rounded-3xl border border-[#e4cbbb] bg-[#f7deda] px-5 py-8 sm:px-9 sm:py-11">
+        <header className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end rounded-3xl border border-[#e4cbbb] bg-[#f7deda] px-5 py-8 sm:px-9 sm:py-11">
           <div>
-            <Link to="/" className="text-sm font-semibold text-[#842849] hover:underline">
+            <Link
+              to="/"
+              className="text-sm font-semibold text-[#842849] hover:underline"
+            >
               Sri Basava Textiles
             </Link>
-            <h1 className="mt-2 font-serif text-4xl sm:text-6xl">
+            <h1 className="mt-2 text-balance font-serif text-[clamp(2rem,8vw,3rem)] leading-tight sm:text-6xl">
               Shop the collection
             </h1>
           </div>
@@ -184,7 +192,10 @@ const Products = () => {
         )}
 
         {!loading && loadError && (
-          <p role="alert" className="mt-8 rounded-xl bg-red-50 p-4 text-red-800">
+          <p
+            role="alert"
+            className="mt-8 rounded-xl bg-red-50 p-4 text-red-800"
+          >
             {loadError}
           </p>
         )}
@@ -197,10 +208,12 @@ const Products = () => {
           <>
             <section
               aria-label="Product filters"
-              className="mt-6 grid grid-cols-2 gap-3 rounded-2xl border border-[#e4cbbb] bg-white p-4 sm:p-5 lg:grid-cols-[2fr_1fr_1fr_1fr]"
+              className="mt-6 grid grid-cols-1 gap-3 rounded-2xl min-[400px]:grid-cols-2 border border-[#e4cbbb] bg-white p-4 sm:p-5 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]"
             >
-              <label className="col-span-2 block lg:col-span-1">
-                <span className="mb-1.5 block text-sm font-semibold">Search</span>
+              <label className="block min-w-0 min-[400px]:col-span-2 lg:col-span-1">
+                <span className="mb-1.5 block text-sm font-semibold">
+                  Search
+                </span>
                 <input
                   type="search"
                   value={search}
@@ -210,8 +223,10 @@ const Products = () => {
                 />
               </label>
 
-              <label className="block">
-                <span className="mb-1.5 block text-sm font-semibold">Category</span>
+              <label className="block min-w-0">
+                <span className="mb-1.5 block text-sm font-semibold">
+                  Category
+                </span>
                 <select
                   value={category}
                   onChange={(event) => setCategory(event.target.value)}
@@ -219,12 +234,14 @@ const Products = () => {
                 >
                   <option value="">All categories</option>
                   {categories.map((option) => (
-                    <option key={option} value={option}>{option}</option>
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
                   ))}
                 </select>
               </label>
 
-              <label className="block">
+              <label className="block min-w-0">
                 <span className="mb-1.5 block text-sm font-semibold">Size</span>
                 <select
                   value={size}
@@ -233,13 +250,17 @@ const Products = () => {
                 >
                   <option value="">All sizes</option>
                   {sizes.map((option) => (
-                    <option key={option} value={option}>{option}</option>
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
                   ))}
                 </select>
               </label>
 
-              <label className="col-span-2 block lg:col-span-1">
-                <span className="mb-1.5 block text-sm font-semibold">Sort by</span>
+              <label className="block min-w-0 min-[400px]:col-span-2 lg:col-span-1">
+                <span className="mb-1.5 block text-sm font-semibold">
+                  Sort by
+                </span>
                 <select
                   value={sortBy}
                   onChange={(event) => setSortBy(event.target.value)}
@@ -275,7 +296,7 @@ const Products = () => {
                 No products match your search and filters.
               </p>
             ) : (
-              <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
                 {visibleProducts.map((product) => (
                   <ProductCard key={product._id} product={product} />
                 ))}

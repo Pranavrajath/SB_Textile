@@ -1,7 +1,6 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useProducts } from "../Context/ProductsContext.jsx";
-import Navbar from "./NavBar.jsx";
 
 let handledHomeReload = false;
 
@@ -55,7 +54,7 @@ function HeroSlideshow({ slides }) {
   return (
     <section
       aria-label="Collection photos"
-      className="group min-w-0 rounded-3xl bg-[#fff8ec] p-2.5 shadow-lg sm:p-3"
+      className="group w-full min-w-0 rounded-3xl bg-[#fff8ec] p-2.5 shadow-lg sm:p-3"
     >
       <style>{`
         @keyframes textile-slide-progress {
@@ -64,7 +63,7 @@ function HeroSlideshow({ slides }) {
         }
       `}</style>
 
-      <div className="relative aspect-[5/4] overflow-hidden rounded-2xl bg-[#ead0c8]">
+      <div className="relative aspect-[4/3] sm:aspect-[16/10] lg:aspect-[5/4] overflow-hidden rounded-2xl bg-[#ead0c8]">
         {availableSlides.map((slide, index) => (
           <img
             key={slide.src}
@@ -90,11 +89,11 @@ function HeroSlideshow({ slides }) {
       </div>
 
       {total > 1 && (
-        <div className="relative flex min-h-12 items-center justify-center pt-2">
+        <div className="grid min-h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-1 pt-2">
           <div
             role="group"
             aria-label="Choose a photo"
-            className="flex items-center justify-center"
+            className="flex min-w-0 flex-wrap items-center justify-center"
           >
             {availableSlides.map((slide, index) => {
               const isActive = index === currentIndex;
@@ -106,7 +105,7 @@ function HeroSlideshow({ slides }) {
                   onClick={() => showSlide(index)}
                   aria-label={`Show photo ${index + 1}: ${slide.alt}`}
                   aria-current={isActive ? "true" : undefined}
-                  className="flex h-9 items-center justify-center rounded-full px-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#842849]"
+                  className="flex min-h-11 min-w-7 items-center justify-center rounded-full px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#842849]"
                 >
                   <span
                     aria-hidden="true"
@@ -137,8 +136,10 @@ function HeroSlideshow({ slides }) {
             type="button"
             onClick={() => setAutoplay((previous) => !previous)}
             aria-label={autoplay ? "Pause slideshow" : "Play slideshow"}
-            className="absolute right-1 grid size-9 place-items-center rounded-full text-sm font-semibold text-[#842849] hover:bg-[#f8ded8] focus-visible:outline-2 focus-visible:outline-[#842849]"
-          ></button>
+            className="grid size-11 place-items-center rounded-full text-sm font-semibold text-[#842849] hover:bg-[#f8ded8] focus-visible:outline-2 focus-visible:outline-[#842849]"
+          >
+            <span aria-hidden="true">{autoplay ? "Ⅱ" : "▶"}</span>
+          </button>
         </div>
       )}
     </section>
@@ -164,7 +165,8 @@ const Home = () => {
     const usedImages = new Set(heroSlides.map(({ src }) => src));
 
     for (const product of products) {
-      const image = typeof product.image === "string" ? product.image.trim() : "";
+      const image =
+        typeof product.image === "string" ? product.image.trim() : "";
       if (!image || usedImages.has(image)) continue;
 
       slides.push({ src: image, alt: product.name });
@@ -192,7 +194,11 @@ const Home = () => {
 
       // A saved section anchor can also scroll the page on reload.
       if (hash) {
-        window.history.replaceState(window.history.state, "", pathname + search);
+        window.history.replaceState(
+          window.history.state,
+          "",
+          pathname + search,
+        );
       }
 
       window.scrollTo({ top: 0, left: 0, behavior: "instant" });
@@ -223,20 +229,23 @@ const Home = () => {
     const sections = mainRef.current?.querySelectorAll("[data-scroll-reveal]");
     if (!sections) return;
 
-    const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
 
-        observer.unobserve(entry.target);
+          observer.unobserve(entry.target);
 
-        if (!reducedMotion.matches) {
-          entry.target.animate?.(
-            [{ opacity: 0 }, { opacity: 1 }],
-            { duration: 500, easing: "ease-out" },
-          );
+          if (!reducedMotion.matches) {
+            entry.target.animate?.([{ opacity: 0 }, { opacity: 1 }], {
+              duration: 500,
+              easing: "ease-out",
+            });
+          }
         }
-      }
-    }, { threshold: 0.1 });
+      },
+      { threshold: 0.1 },
+    );
 
     for (const section of sections) {
       if (section.getBoundingClientRect().top >= window.innerHeight) {
@@ -248,20 +257,23 @@ const Home = () => {
   }, []);
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <main ref={mainRef} className="mx-auto max-w-7xl px-5 sm:px-8">
+    <div id="top" className="flex min-h-screen flex-col">
+      <main
+        ref={mainRef}
+        className="mx-auto w-full min-w-0 max-w-7xl px-4 sm:px-8"
+      >
         <section
           aria-labelledby="hero-heading"
-          className="my-5 grid items-center gap-7 rounded-[2rem] border border-[#e4cbbb] bg-gradient-to-br from-[#f9ded7] via-[#f7deda] to-[#ffdf9a] p-4 sm:my-8 sm:p-7 lg:grid-cols-[0.9fr_1.1fr] lg:gap-10 lg:p-10"
+          className="my-5 grid items-center gap-4 rounded-3xl sm:gap-7 border border-[#e4cbbb] bg-gradient-to-br from-[#f9ded7] via-[#f7deda] to-[#ffdf9a] p-4 sm:my-8 sm:p-7 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-10 lg:p-10"
         >
-          <div className="px-3 py-7 sm:px-5 lg:px-3">
+          <div className="min-w-0 px-1 py-5 sm:px-5 sm:py-7 lg:px-3">
             <p className="mb-4 text-sm font-bold uppercase tracking-widest text-[#842849]">
               Sri Basaveshwara Textiles
             </p>
 
             <h1
               id="hero-heading"
-              className="max-w-[11ch] font-serif text-5xl leading-[0.98] tracking-tight sm:text-6xl xl:text-7xl"
+              className="max-w-[13ch] font-serif text-[clamp(2.25rem,8vw,3rem)] leading-[0.98] tracking-tight sm:text-6xl xl:text-7xl"
             >
               A little more <em className="text-[#842849]">colour.</em>
             </h1>
@@ -285,7 +297,7 @@ const Home = () => {
           id="collections"
           data-scroll-reveal
           aria-labelledby="collections-heading"
-          className="mb-8 scroll-mt-36 rounded-3xl border border-[#e4cbbb] bg-[#f7deda] px-5 py-9 sm:scroll-mt-24 sm:px-9 lg:px-12"
+          className="mb-8 scroll-mt-36 rounded-3xl border border-[#e4cbbb] bg-[#f7deda] px-3 py-6 sm:scroll-mt-24 sm:px-9 lg:px-12"
         >
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2
@@ -304,7 +316,7 @@ const Home = () => {
           </div>
 
           {newArrivals.length > 0 && (
-            <div className="mt-6 grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="mt-6 grid items-start grid-cols-1 gap-3 min-[480px]:grid-cols-2 sm:gap-4 lg:grid-cols-4">
               {newArrivals.map((product) => {
                 const sizes = Array.isArray(product.sizes) ? product.sizes : [];
                 const unit = product.unit === "meter" ? "metre" : product.unit;
@@ -341,7 +353,7 @@ const Home = () => {
                         {product.category}
                       </p>
 
-                      <h3 className="mt-1 font-serif text-xl leading-snug">
+                      <h3 className="mt-1 font-serif text-lg leading-snug [overflow-wrap:anywhere] sm:text-xl">
                         {product.name}
                       </h3>
 
@@ -365,7 +377,7 @@ const Home = () => {
                           <span className="sr-only"> for {product.name}</span>
                         </summary>
 
-                        <dl className="mt-4 space-y-3 text-sm text-[#674539]">
+                        <dl className="mt-4 space-y-3 text-sm text-[#674539] [overflow-wrap:anywhere]">
                           <div>
                             <dt className="font-semibold text-[#362019]">
                               Available sizes
@@ -416,7 +428,7 @@ const Home = () => {
           id="about"
           data-scroll-reveal
           aria-labelledby="about-heading"
-          className="mb-8 grid scroll-mt-36 sm:scroll-mt-24 gap-5 rounded-3xl border border-[#e4cbbb] bg-[#fff0c9] px-6 py-9 sm:px-9 md:grid-cols-2 md:items-center lg:px-12"
+          className="mb-8 grid scroll-mt-36 sm:scroll-mt-24 gap-5 rounded-3xl border border-[#e4cbbb] bg-[#fff0c9] px-4 py-6 sm:px-9 sm:py-9 md:grid-cols-2 md:items-center lg:px-12"
         >
           <h2
             id="about-heading"
@@ -435,7 +447,7 @@ const Home = () => {
           id="shopping-guide"
           data-scroll-reveal
           aria-labelledby="shopping-guide-heading"
-          className="mb-8 grid scroll-mt-36 gap-6 rounded-3xl border border-[#e4cbbb] bg-white px-6 py-9 sm:scroll-mt-24 sm:px-9 md:grid-cols-[0.85fr_1.15fr] lg:px-12"
+          className="mb-8 grid scroll-mt-36 gap-6 rounded-3xl border border-[#e4cbbb] bg-white px-4 py-6 sm:scroll-mt-24 sm:px-9 sm:py-9 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:px-12"
         >
           <div>
             <h2

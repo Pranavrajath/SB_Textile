@@ -4,8 +4,13 @@ import { useAuth } from "../Context/AuthContext.jsx";
 import { useCart } from "../Context/CartContext.jsx";
 
 const standardSizes = ["XS", "S", "M", "L", "XL", "XXL"];
-const buttonClass =
-  "inline-flex min-h-10 items-center justify-center rounded-xl border border-[#a9c790] bg-[#f2f9e9] px-5 text-sm font-bold text-[#315d28] hover:bg-[#e4f2d8]";
+
+const focusClass =
+  "focus-visible:outline-2 focus-visible:-outline-offset-2";
+
+const actionClass = `inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-[#a9c790] bg-[#f2f9e9] px-3 text-center text-sm font-bold text-[#315d28] hover:bg-[#e4f2d8] focus-visible:outline-[#315d28] sm:w-auto ${focusClass}`;
+
+const quantityButtonClass = `grid size-11 shrink-0 place-items-center text-lg font-bold hover:bg-[#e4f2d8] focus-visible:outline-[#315d28] ${focusClass}`;
 
 export default function ProductCartControls({ product }) {
   const { account, loading } = useAuth();
@@ -15,17 +20,19 @@ export default function ProductCartControls({ product }) {
 
   if (loading || account?.role === "admin") return null;
 
-  const availableSizes = product.sizes ?? [];
+  const availableSizes = Array.isArray(product.sizes) ? product.sizes : [];
   const hasSizes = availableSizes.length > 0;
   const usesStandardSizes = availableSizes.some((size) =>
     standardSizes.includes(size),
   );
+
   const visibleSizes = usesStandardSizes
     ? [...new Set([...standardSizes, ...availableSizes])]
     : availableSizes;
-  const size =
-    hasSizes && availableSizes.includes(selectedSize) ? selectedSize : "";
+
+  const size = availableSizes.includes(selectedSize) ? selectedSize : "";
   const quantity = quantityFor(product._id, size);
+  const itemLabel = size ? `${product.name}, size ${size}` : product.name;
 
   function updateQuantity(amount) {
     if (hasSizes && !size) {
@@ -44,14 +51,14 @@ export default function ProductCartControls({ product }) {
   }
 
   return (
-    <div className="mt-4 space-y-3 border-t border-[#f0dfd4] pt-4">
+    <div className="mt-4 min-w-0 space-y-3 border-t border-[#f0dfd4] pt-3">
       {hasSizes && (
-        <fieldset>
+        <fieldset className="min-w-0">
           <legend className="mb-2 text-xs font-semibold text-[#674539]">
             Size
           </legend>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex min-w-0 flex-wrap gap-1.5 sm:gap-2">
             {visibleSizes.map((option) => {
               const available = availableSizes.includes(option);
 
@@ -66,7 +73,7 @@ export default function ProductCartControls({ product }) {
                     setSelectedSize(option);
                     setError("");
                   }}
-                  className={`min-h-9 min-w-9 rounded-lg border px-2 text-xs font-semibold ${
+                  className={`min-h-11 min-w-11 max-w-full rounded-lg border px-2 text-xs font-semibold [overflow-wrap:anywhere] focus-visible:outline-[#842849] ${focusClass} ${
                     !available
                       ? "cursor-not-allowed border-stone-200 bg-stone-100 text-stone-500 line-through"
                       : size === option
@@ -83,27 +90,37 @@ export default function ProductCartControls({ product }) {
       )}
 
       {!account ? (
-        <Link to="/login" className={buttonClass}>
+        <Link to="/login" className={actionClass}>
           Sign in to add
         </Link>
       ) : quantity > 0 ? (
-        <div className="inline-flex items-center rounded-xl border border-[#a9c790] bg-[#f2f9e9] font-bold text-[#315d28]">
+        <div
+          role="group"
+          aria-label={`Quantity for ${itemLabel}`}
+          className="inline-flex w-full max-w-full items-center overflow-hidden rounded-xl border border-[#a9c790] bg-[#f2f9e9] text-[#315d28] sm:w-auto"
+        >
           <button
             type="button"
             onClick={() => updateQuantity(-1)}
-            aria-label={`Remove one ${product.name}`}
-            className="size-10 rounded-l-xl hover:bg-[#e4f2d8]"
+            aria-label={`Remove one ${itemLabel}`}
+            className={quantityButtonClass}
           >
             −
           </button>
-          <span aria-live="polite" className="min-w-7 text-center">
+
+          <span
+            aria-live="polite"
+            aria-atomic="true"
+            className="min-w-0 flex-1 px-2 text-center text-sm font-bold tabular-nums [overflow-wrap:anywhere] sm:px-3"
+          >
             {quantity}
           </span>
+
           <button
             type="button"
             onClick={() => updateQuantity(1)}
-            aria-label={`Add one ${product.name}`}
-            className="size-10 rounded-r-xl hover:bg-[#e4f2d8]"
+            aria-label={`Add one ${itemLabel}`}
+            className={quantityButtonClass}
           >
             +
           </button>
@@ -112,14 +129,14 @@ export default function ProductCartControls({ product }) {
         <button
           type="button"
           onClick={() => updateQuantity(1)}
-          className={buttonClass}
+          className={actionClass}
         >
-          ADD
+          Add to cart
         </button>
       )}
 
       {error && (
-        <p role="alert" className="text-xs text-red-700">
+        <p role="alert" className="text-xs leading-5 text-red-700">
           {error}
         </p>
       )}
